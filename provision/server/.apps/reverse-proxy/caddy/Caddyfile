@@ -54,6 +54,10 @@ adguard.io.aesop:80 {
   reverse_proxy adguard:80
 }
 
+ddns.io.aesop:80 {
+  reverse_proxy ddns-updater:8000
+}
+
 jellyfin.io.aesop:80 {
   reverse_proxy jellyfin:8096
 }

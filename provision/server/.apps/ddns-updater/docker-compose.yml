@@ -1,0 +1,18 @@
+services:
+  ddns-updater:
+    image: ghcr.io/qdm12/ddns-updater
+    container_name: ddns-updater
+    restart: unless-stopped
+    env_file:
+      - ../../global.env
+    user: "${USER_UID}:${USER_GID}"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - /srv/ddns-updater/data:/updater/data
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
