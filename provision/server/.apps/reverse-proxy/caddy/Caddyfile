@@ -70,6 +70,10 @@ audiobooks.io.aesop:80 {
   reverse_proxy audiobookshelf:80
 }
 
+immich.io.aesop:80 {
+  reverse_proxy immich-server:2283
+}
+
 homeassistant.io.aesop:80 {
   reverse_proxy docker-host:8123
 }

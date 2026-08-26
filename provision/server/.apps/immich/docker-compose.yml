@@ -1,0 +1,71 @@
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:release
+    container_name: immich-server
+    restart: unless-stopped
+    env_file:
+      - ../../global.env
+      - private.env
+    environment:
+      - DB_HOSTNAME=immich-postgres
+      - REDIS_HOSTNAME=immich-redis
+    user: "${USER_UID}:${USER_GID}"
+    ports:
+      - "127.0.0.1:2283:2283"
+    volumes:
+      - /srv/immich/upload:/data
+      - /mnt/media/Pictures:/mnt/media/Pictures:ro
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      - immich-redis
+      - immich-postgres
+    networks:
+      - proxy
+
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:release-openvino
+    container_name: immich-machine-learning
+    restart: unless-stopped
+    env_file:
+      - ../../global.env
+    user: "${USER_UID}:${USER_GID}"
+    group_add:
+      - "992" # render group for GPU access
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - /srv/immich/model-cache:/cache
+    networks:
+      - proxy
+
+  immich-redis:
+    image: docker.io/valkey/valkey:8-bookworm
+    container_name: immich-redis
+    restart: unless-stopped
+    volumes:
+      - /srv/immich/redis:/data
+    networks:
+      - proxy
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  immich-postgres:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.3.0-pgvectors0.2.0
+    container_name: immich-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_DATABASE_NAME}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - /srv/immich/pgdata:/var/lib/postgresql/data
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
